@@ -9,18 +9,24 @@ export function renderAiAssistantView(state, onStateUpdate) {
   const answers = state.answers || {};
 
   const isQuestionnaireActive = state.isQuestionnaireActive;
+  const isLoading = state.isLoadingRecommendation;
   const recommendation = state.recommendation;
 
   return `
     <div class="ai-coach-card animate-fade-in" style="max-width: 900px; margin: 0 auto;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg); border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-md);">
         <div style="display: flex; align-items: center; gap: var(--space-md);">
-          <div style="width: 48px; height: 48px; border-radius: var(--radius-full); background: linear-gradient(135deg, var(--color-primary), var(--color-accent)); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 0 16px var(--color-primary-glow);">
-            🤖
+          <div style="width: 48px; height: 48px; border-radius: var(--radius-full); background: linear-gradient(135deg, #38bdf8, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);">
+            ✨
           </div>
           <div>
-            <h2 style="font-size: 1.35rem; font-weight: 800;">Brawl AI Coach</h2>
-            <p style="color: var(--text-secondary); font-size: 0.85rem;">Personalized Build & Tactical Recommendations Engine</p>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h2 style="font-size: 1.35rem; font-weight: 800;">Brawl AI Coach</h2>
+              <span class="badge" style="background: linear-gradient(90deg, #38bdf8, #a855f7); color: #0F172A; font-weight: 800; font-size: 0.7rem;">
+                Google Gemini Powered
+              </span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.85rem;">Accurate, Context-Aware & Brawler-Specific Recommendation Engine</p>
           </div>
         </div>
 
@@ -32,14 +38,14 @@ export function renderAiAssistantView(state, onStateUpdate) {
       </div>
 
       <!-- Chat Stream Window -->
-      <div id="chat-messages-container" style="min-height: 250px; max-height: 450px; overflow-y: auto; padding-right: var(--space-xs);">
+      <div id="chat-messages-container" style="min-height: 250px; max-height: 550px; overflow-y: auto; padding-right: var(--space-xs);">
         
         <!-- Welcome Message -->
         <div class="chat-bubble chat-bubble-ai">
-          👋 <strong>Hey Teammate!</strong> I'm your AI Coach. What's your target build for <strong>${selectedBrawler.name}</strong>? Let's analyze your account resources to build the optimal loadout.
+          👋 <strong>Hey Teammate!</strong> I'm your AI Coach powered by Google Gemini. Let's analyze your account resources for <strong>${selectedBrawler.name}</strong> to generate a 100% accurate, brawler-specific loadout.
         </div>
 
-        ${isQuestionnaireActive && currentStep < DIAGNOSTIC_QUESTIONS.length ? `
+        ${isQuestionnaireActive && currentStep < DIAGNOSTIC_QUESTIONS.length && !isLoading ? `
           <div class="chat-bubble chat-bubble-ai" style="border: 1px solid var(--color-accent);">
             <div style="font-weight: 700; color: var(--color-accent); margin-bottom: 4px;">
               Diagnostic Step ${currentStep + 1} of ${DIAGNOSTIC_QUESTIONS.length}
@@ -58,11 +64,23 @@ export function renderAiAssistantView(state, onStateUpdate) {
           </div>
         ` : ''}
 
-        ${recommendation ? `
-          <!-- Personalized Recommendation Card (Guidelines Section 25) -->
-          <div class="glass-panel" style="padding: var(--space-lg); border-color: var(--color-success); background: rgba(34, 197, 94, 0.08); margin-top: var(--space-md);">
+        ${isLoading ? `
+          <div class="chat-bubble chat-bubble-ai glass-panel animate-pulse" style="border: 1px solid #38bdf8; background: rgba(56, 189, 248, 0.08); padding: var(--space-lg); text-align: center;">
+            <div style="font-size: 2rem; margin-bottom: 8px;">✨🤖</div>
+            <h4 style="font-size: 1.1rem; color: #38bdf8; font-weight: 800;">Google Gemini is analyzing ${selectedBrawler.name}...</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px;">
+              Evaluating ${selectedBrawler.name}'s official gadgets, star powers, and your coin budget for maximum win rate.
+            </p>
+          </div>
+        ` : ''}
+
+        ${recommendation && !isLoading ? `
+          <!-- Personalized Recommendation Card -->
+          <div class="glass-panel" style="padding: var(--space-lg); border-color: ${recommendation.isGeminiGenerated ? '#a855f7' : 'var(--color-success)'}; background: ${recommendation.isGeminiGenerated ? 'rgba(168, 85, 247, 0.08)' : 'rgba(34, 197, 94, 0.08)'}; margin-top: var(--space-md);">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-md);">
-              <span class="badge badge-success">✨ Personalized AI Recommendation</span>
+              <span class="badge" style="${recommendation.isGeminiGenerated ? 'background: linear-gradient(90deg, #38bdf8, #a855f7); color: #0F172A; font-weight: 800;' : 'background: var(--color-success); color: #0F172A;'}">
+                ${recommendation.isGeminiGenerated ? '✨ Gemini AI Custom Recommendation' : '🛡️ Verified Local Recommendation'}
+              </span>
               <span style="font-weight: 700; color: var(--color-accent); font-size: 0.85rem;">Meta S-Tier</span>
             </div>
 
@@ -84,6 +102,20 @@ export function renderAiAssistantView(state, onStateUpdate) {
               </div>
             </div>
 
+            ${recommendation.priorityActions && recommendation.priorityActions.length > 0 ? `
+              <div style="margin-bottom: var(--space-md); background: var(--color-surface); padding: var(--space-md); border-radius: var(--radius-md);">
+                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--color-accent); margin-bottom: 0.5rem;">📋 Priority Upgrade Steps:</h4>
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.4rem;">
+                  ${recommendation.priorityActions.map((act, idx) => `
+                    <li style="display: flex; gap: 0.5rem; font-size: 0.88rem; color: var(--text-primary);">
+                      <span style="font-weight: 800; color: var(--color-accent);">${idx + 1}.</span>
+                      <span>${act}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            ` : ''}
+
             <div style="margin-bottom: var(--space-md);">
               <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">Why this is recommended for your account:</h4>
               <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem;">
@@ -95,6 +127,16 @@ export function renderAiAssistantView(state, onStateUpdate) {
                 `).join('')}
               </ul>
             </div>
+
+            ${recommendation.alternativeBuild ? `
+              <div style="margin-top: var(--space-md); padding: var(--space-md); border-radius: var(--radius-md); border: 1px dashed var(--color-border); background: var(--color-surface);">
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; margin-bottom: 4px;">ALTERNATIVE BUILD OPTION</div>
+                <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary); margin-bottom: 4px;">
+                  🧪 ${recommendation.alternativeBuild.gadget} + ⭐ ${recommendation.alternativeBuild.starPower}
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">${recommendation.alternativeBuild.explanation}</p>
+              </div>
+            ` : ''}
 
             <div style="display: flex; gap: var(--space-md); margin-top: var(--space-md);">
               <button class="btn btn-primary" id="restart-diagnostic-btn">
@@ -118,14 +160,15 @@ export function bindAiAssistantEvents(state, onStateUpdate) {
         isQuestionnaireActive: true,
         questionStep: 0,
         answers: {},
-        recommendation: null
+        recommendation: null,
+        isLoadingRecommendation: false
       });
     });
   }
 
   // Answer selection buttons
   document.querySelectorAll('[data-answer-key]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const key = btn.getAttribute('data-answer-key');
       const rawVal = btn.getAttribute('data-answer-val');
       const val = rawVal === 'true' ? true : rawVal === 'false' ? false : !isNaN(rawVal) ? Number(rawVal) : rawVal;
@@ -134,13 +177,25 @@ export function bindAiAssistantEvents(state, onStateUpdate) {
       const nextStep = state.questionStep + 1;
 
       if (nextStep >= DIAGNOSTIC_QUESTIONS.length) {
-        // Complete diagnostic
-        const rec = generatePersonalizedRecommendation(state.targetBrawlerId, newAnswers);
+        // Trigger loading state first
         onStateUpdate({
           ...state,
           answers: newAnswers,
           questionStep: nextStep,
           isQuestionnaireActive: false,
+          isLoadingRecommendation: true,
+          recommendation: null
+        });
+
+        // Asynchronously generate Gemini recommendation
+        const rec = await generatePersonalizedRecommendation(state.targetBrawlerId, newAnswers);
+
+        onStateUpdate({
+          ...state,
+          answers: newAnswers,
+          questionStep: nextStep,
+          isQuestionnaireActive: false,
+          isLoadingRecommendation: false,
           recommendation: rec
         });
       } else {
@@ -161,7 +216,8 @@ export function bindAiAssistantEvents(state, onStateUpdate) {
         isQuestionnaireActive: true,
         questionStep: 0,
         answers: {},
-        recommendation: null
+        recommendation: null,
+        isLoadingRecommendation: false
       });
     });
   }
